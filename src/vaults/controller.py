@@ -157,3 +157,14 @@ class VaultController:
 
     def ls(self) -> list:
         return list(self.findex.values())
+
+    def delete(self, name: str):
+        if(not(name in self.findex)):
+            raise RuntimeError("File is not in the vault")
+        entry = self.findex[name]
+        fpath: Path = self.content_path / (entry["blob"] + ".blob")
+        if (not fpath.is_file()):
+            raise RuntimeError("File does not exist")
+        fpath.unlink()
+        del self.findex[name]
+        self._save_findex()
