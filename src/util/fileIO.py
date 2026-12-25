@@ -1,5 +1,7 @@
 import os
 from pathlib import Path
+import shutil
+import stat
 
 
 def create_dir(path: Path, soft = True):
@@ -32,3 +34,7 @@ def write_file(path: Path, data: bytes):
     finally:
         if fd != -1:
             os.close(fd)
+
+def copy_file(source: Path, destination: Path):
+    data = read_file(source)
+    write_file(destination, data)

@@ -9,6 +9,9 @@ import json
 import security.uuid as u
 
 
+# TODO: write protect .privdata and .pubdata 
+
+
 class VaultController:
     def _set_paths(self, vault_path: Path):
         self.path = vault_path
@@ -16,6 +19,7 @@ class VaultController:
         self.privinfo_path = vault_path / meta.PRIVINFO_FNAME
         self.findex_path = vault_path / meta.FINDEX_FNAME
         self.content_path = vault_path / meta.CONTENT_NAME
+        self.trash_path = vault_path / meta.TRASH_NAME
 
 
     def __init__(self, vault_path: Path, password: str):
@@ -39,7 +43,7 @@ class VaultController:
     def _save_findex(self):
         f.write_file(self.findex_path, c.encrypt_data(self.master, json.dumps(self.findex).encode("UTF-8")))
 
-    def create(self, owner: str, soft: bool):
+    def create(self, owner: str, hint: str | None, soft: bool):
         if(self.path.exists()):
             if(soft):
                 return
@@ -50,13 +54,15 @@ class VaultController:
         f.create_file(self.pubinfo_path)
         f.create_file(self.findex_path)
         f.create_dir(self.content_path, False)
+        f.create_dir(self.trash_path, False)
         
         salt = c.generate_salt()
         
         pubinfo = {
                 "salt": b64.encode_base64(salt),
                 "version": meta.VERSION,
-                "owner": owner
+                "owner": owner,
+                "hint": hint
         }
         
         json.dump(pubinfo, open(self.pubinfo_path, "w"))
@@ -82,14 +88,15 @@ class VaultController:
         if(not self.path.is_dir()):
             raise RuntimeError("The vault is not a directory")
 
-        if((not self.findex_path.exists()) or (not self.pubinfo_path.exists()) or (not self.privinfo_path.exists()) or (not self.content_path.exists())):
+        if((not self.findex_path.is_file()) or (not self.pubinfo_path.is_file()) or (not self.privinfo_path.is_file()) or (not self.content_path.is_dir()) or (not self.trash_path.is_dir())):
             raise RuntimeError("Not a valid vault - configuration files missing")
 
         pubinf = self._get_pubinfo()
         self.pubinfo = {
                 "salt": b64.decode_base64(pubinf["salt"]),
                 "version": int(pubinf["version"]),
-                "owner": pubinf["owner"]
+                "owner": pubinf["owner"],
+                "hint": pubinf["hint"]
             }
         
 
@@ -159,12 +166,114 @@ class VaultController:
         return list(self.findex.values())
 
     def delete(self, name: str):
-        if(not(name in self.findex)):
+        if name not in self.findex:
             raise RuntimeError("File is not in the vault")
+
         entry = self.findex[name]
-        fpath: Path = self.content_path / (entry["blob"] + ".blob")
-        if (not fpath.is_file()):
+        blob = entry.get("blob")
+        if not isinstance(blob, str) or Path(blob).name != blob:
+            raise RuntimeError("Invalid file entry")
+
+        source = self.content_path / f"{blob}.blob"
+        if not source.is_file():
             raise RuntimeError("File does not exist")
-        fpath.unlink()
+
+        timestamp = t.current_epoch_seconds()
+        destination = self.trash_path / f"{timestamp}-{name}"
+        while destination.exists():
+            timestamp += 1
+            destination = self.trash_path / f"{timestamp}-{name}"
+
+        f.copy_file(source, destination)
         del self.findex[name]
-        self._save_findex()
+        try:
+            self._save_findex()
+        except Exception:
+            self.findex[name] = entry
+            destination.unlink(missing_ok=True)
+            raise
+
+        source.unlink()
+
+
+    def ls_trash(self) -> list[dict]:
+        entries = []
+        for path in self.trash_path.iterdir():
+            if not path.is_file():
+                continue
+            try:
+                timestamp_text, name = path.name.split("-", 1)
+                timestamp = int(timestamp_text)
+            except (ValueError, TypeError):
+                continue
+
+            try:
+                encrypted = f.read_file(path)
+                data = c.decrypt_data(self.master, encrypted)
+                size = len(data)
+            except Exception:
+                size = 0
+
+            entries.append({
+                "id": path.name,
+                "name": name,
+                "deleted": timestamp,
+                "size": size,
+            })
+        return sorted(entries, key=lambda item: item["deleted"], reverse=True)
+
+
+    def _trash_path_for_id(self, trash_id: str) -> Path:
+        if not isinstance(trash_id, str) or Path(trash_id).name != trash_id:
+            raise RuntimeError("Invalid trash entry")
+        path = self.trash_path / trash_id
+        if not path.is_file():
+            raise RuntimeError("Trash entry not found")
+        return path
+
+
+    def restore(self, trash_id: str):
+        trash_file = self._trash_path_for_id(trash_id)
+        try:
+            timestamp_text, name = trash_id.split("-", 1)
+            deleted_at = int(timestamp_text)
+        except (ValueError, TypeError):
+            raise RuntimeError("Invalid trash entry name")
+
+        if name in self.findex:
+            raise RuntimeError(f"A file named '{name}' already exists in this vault")
+
+        encrypted = f.read_file(trash_file)
+        plaintext = c.decrypt_data(self.master, encrypted)
+
+        fid = u.make_uuid()
+        blob_path = self.content_path / f"{fid}.blob"
+        entry = {
+            "name": name,
+            "blob": fid,
+            "size": len(plaintext),
+            "added": deleted_at,
+        }
+
+        f.write_file(blob_path, encrypted)
+        self.findex[name] = entry
+        try:
+            self._save_findex()
+        except Exception:
+            del self.findex[name]
+            blob_path.unlink(missing_ok=True)
+            raise
+
+        try:
+            trash_file.unlink()
+        except Exception:
+            del self.findex[name]
+            try:
+                self._save_findex()
+            finally:
+                blob_path.unlink(missing_ok=True)
+            raise
+
+
+    def purge(self, trash_id: str):
+        self._trash_path_for_id(trash_id).unlink()

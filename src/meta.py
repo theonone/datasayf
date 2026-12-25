@@ -1,8 +1,20 @@
 import pathlib
+import json
 
-VERSION = 1
+settings = json.load(open("settings.json", "r"))
+
+VERSION = 2
 PUBINFO_FNAME = ".pubinfo"
 PRIVINFO_FNAME = ".privinfo"
 FINDEX_FNAME = ".findex"
 CONTENT_NAME = "content"
-VAULTS_ROOT = pathlib.Path().home() / ".local" / "share"
+TRASH_NAME = "trash"
+VAULTS_ROOT = (pathlib.Path().home() / "datasayf") if (settings["vaultRoot"] is None) else pathlib.Path(settings["vaultRoot"])
+
+
+# absPath exists and is valid
+def set_vaults_root(absPath: str):
+    global VAULTS_ROOT
+    settings["vaultRoot"] = absPath
+    VAULTS_ROOT = pathlib.Path(absPath)
+    json.dump(settings, open("settings.json", "w"))

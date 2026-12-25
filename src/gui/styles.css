@@ -1,0 +1,133 @@
+QWidget {
+    background-color: #20252d;
+    color: #e6e9ef;
+    font-family: "Inter", "Segoe UI", sans-serif;
+    font-size: 13px;
+}
+
+QMainWindow {
+    background-color: #20252d;
+}
+
+QLabel#title {
+    font-size: 27px;
+    font-weight: 650;
+    color: #ffffff;
+}
+
+QLabel#subtitle {
+    color: #aab3c0;
+    font-size: 13px;
+}
+
+QLabel#section {
+    color: #dce2eb;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+QFrame#card {
+    background-color: #2b323d;
+    border: 1px solid #394351;
+    border-radius: 12px;
+}
+
+QFrame#sidebar {
+    background-color: #1a1f26;
+    border-right: 1px solid #343b47;
+}
+
+QPushButton {
+    background-color: #343d49;
+    color: #e6e9ef;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 15px;
+}
+
+QPushButton:hover {
+    background-color: #414c5b;
+}
+
+QPushButton:pressed {
+    background-color: #303945;
+}
+
+QPushButton#primary {
+    background-color: #416faF;
+    color: white;
+    font-weight: 600;
+}
+
+QPushButton#primary:hover {
+    background-color: #5182c4;
+}
+
+QPushButton#danger {
+    background-color: #743d43;
+    color: white;
+}
+
+QPushButton#danger:hover {
+    background-color: #914a52;
+}
+
+QPushButton#flat {
+    background-color: transparent;
+    text-align: left;
+    padding: 10px;
+}
+
+QPushButton#flat:hover {
+    background-color: #303945;
+}
+
+QLineEdit {
+    background-color: #2b323d;
+    border: 1px solid #414b59;
+    border-radius: 8px;
+    padding: 10px;
+    selection-background-color: #416faf;
+}
+
+QLineEdit:focus {
+    border: 1px solid #6698d5;
+}
+
+QTableWidget {
+    background-color: #252c35;
+    alternate-background-color: #2b323d;
+    border: 1px solid #394351;
+    border-radius: 10px;
+    gridline-color: #394351;
+    selection-background-color: #3b5574;
+    selection-color: white;
+}
+
+QHeaderView::section {
+    background-color: #2b323d;
+    color: #aeb8c6;
+    border: none;
+    border-bottom: 1px solid #414b59;
+    padding: 10px;
+    font-weight: 600;
+}
+
+QScrollBar:vertical {
+    background: #20252d;
+    width: 8px;
+}
+
+QScrollBar::handle:vertical {
+    background: #495463;
+    border-radius: 4px;
+    min-height: 25px;
+}
+
+QDialog {
+    background-color: #20252d;
+}
+
+QMessageBox {
+    background-color: #20252d;
+}

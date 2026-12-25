@@ -3,6 +3,7 @@ from pathlib import Path
 import util.fileIO as f
 import json
 import vaults.controller as c
+import shutil
 
 def get_pubinfo(vault_path: Path) -> dict | None:
     ppath = vault_path / meta.PUBINFO_FNAME
@@ -25,7 +26,10 @@ def ls_vaults() -> list[dict]:
             vaults.append(pubinfo)
     return vaults
 
-def create_vault(name: str, owner: str, password: str):
+def create_vault(name: str, owner: str, password: str, hint: str):
     v = c.VaultController(meta.VAULTS_ROOT / name, password)
-    v.create(owner, False)
-    
+    v.create(owner, hint, False)
+
+def zip_vault(name: str, dest: str):
+    print("zipping", name, "into", dest)
+    shutil.make_archive((Path(dest)/name).absolute(), "zip", root_dir=meta.VAULTS_ROOT/name, )
