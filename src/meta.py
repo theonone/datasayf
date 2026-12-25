@@ -1,7 +1,14 @@
 import pathlib
 import json
 
-settings = json.load(open("settings.json", "r"))
+
+settings = {}
+try:
+    settings = json.load(open("settings.json", "r"))
+except FileNotFoundError:
+    settings = {"vaultRoot": None}
+    json.dump(settings, open("settings.json", "w"))
+
 
 VERSION = 2
 PUBINFO_FNAME = ".pubinfo"
